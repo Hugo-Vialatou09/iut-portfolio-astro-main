@@ -1,7 +1,7 @@
 ---
 import Pokeball from '../components/Pokeball.astro';
 
-const fullName = import.meta.env.PUBLIC_PORTFOLIO_NAME?.trim();
+const fullName = import.meta.env.PUBLIC_PORTFOLIO_NAME?.trim() || 'Hugo Vialatou';
 ---
 
 <!doctype html>
@@ -11,18 +11,14 @@ const fullName = import.meta.env.PUBLIC_PORTFOLIO_NAME?.trim();
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" href="/favicon.ico" />
 		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" />
-		<title>{fullName ? `${fullName} · Portfolio` : 'Accueil · Portfolio'}</title>
+		<title>{fullName} · Portfolio</title>
 	</head>
 	<body>
 		<main>
 			<Pokeball destination="/projets" />
 			<header class="identity">
-				{fullName ? (
-					<>
-						<h1>{fullName}</h1>
-						<p class="portfolio-label">Portfolio</p>
-					</>
-				) : <h1 class="portfolio-title">Portfolio</h1>}
+				<h1>Portfolio</h1>
+				<p class="owner-name">{fullName}</p>
 			</header>
 			<p class="invitation">
 				<span class="mouse-prompt">Clique sur la pokéball pour voir mes projets</span>
@@ -64,7 +60,7 @@ const fullName = import.meta.env.PUBLIC_PORTFOLIO_NAME?.trim();
 		max-width: 62rem;
 	}
 
-	h1, .portfolio-label {
+	h1, .owner-name {
 		margin: 0;
 		font-weight: 700;
 		line-height: 1;
@@ -75,19 +71,15 @@ const fullName = import.meta.env.PUBLIC_PORTFOLIO_NAME?.trim();
 	}
 
 	h1 {
-		font-size: clamp(2rem, min(8vw, 11svh), 6.5rem);
-		text-wrap: balance;
-		overflow-wrap: anywhere;
-	}
-
-	.portfolio-title {
 		font-size: clamp(2.5rem, min(15vw, 15svh), 8rem);
 	}
 
-	.portfolio-label {
+	.owner-name {
 		margin-top: .25em;
 		font-size: clamp(1.5rem, min(5.5vw, 6.5svh), 3.75rem);
 		letter-spacing: .14em;
+		text-wrap: balance;
+		overflow-wrap: anywhere;
 	}
 
 	.invitation {
