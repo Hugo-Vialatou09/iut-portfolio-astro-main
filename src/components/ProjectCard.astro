@@ -1,0 +1,136 @@
+---
+import ProjectCategoryBadge from './ProjectCategoryBadge.astro';
+
+interface Props {
+	project: {
+		slug: string;
+		name: string;
+		description: string;
+		image?: string;
+		categories?: string[];
+		technologies: string[];
+		status?: 'completed' | 'in-progress';
+		progress?: number;
+	};
+	variant: number;
+	detail?: boolean;
+}
+
+const { project, variant, detail = false } = Astro.props;
+const Card = detail ? 'article' : 'a';
+const Heading = detail ? 'h1' : 'h2';
+const image = project.image && !/^https?:\/\/placehold\.co(?:\/|$)/i.test(project.image) ? project.image : null;
+const progress = project.progress;
+const hasProgress = typeof progress === 'number' && Number.isFinite(progress) && progress >= 0 && progress <= 100;
+const status = project.status === 'completed' ? 'Terminé' : project.status === 'in-progress' ? 'En cours' : null;
+const landscape = [
+	{ sky: '#bce6f8', hills: '#85be92', land: '#65ab60', shade: '#387956', light: '#d9ef95', path: '#f1d39b' },
+	{ sky: '#f8d7b6', hills: '#cee091', land: '#93af57', shade: '#526b42', light: '#ffcf73', path: '#f3e5b3' },
+	{ sky: '#aacbea', hills: '#8f9bd1', land: '#7085bc', shade: '#485882', light: '#ade5e6', path: '#c4b9e8' },
+][variant];
+---
+
+<Card class="card" class:list={{ detail }} href={detail ? undefined : `/projets/${project.slug}`} aria-labelledby={`title-${project.slug}`}>
+	<div class="banner">
+		{image ? <img src={image} alt="" /> : (
+			<svg viewBox="0 0 160 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true" shape-rendering="crispEdges">
+				<path fill={landscape.sky} d="M0 0h160v72H0z" />
+				<path fill="#fff" opacity=".8" d="M14 15h7v-4h12v4h9v5H14zM105 10h8V6h12v4h8v5h-28z" />
+				<path fill={landscape.hills} d="M0 35h9v-5h10v-6h15v4h10v6h13v6h10v-5h13v-7h10v-5h14v4h12v7h11v4h9v-7h11v-4h13v45H0z" />
+				<path fill={landscape.land} d="M0 44h31v-4h25v4h27v-3h26v5h51v26H0z" />
+				<path fill={landscape.path} d="M86 46h8v6h-7v6H75v7H63v7H38v-4h12v-6h13v-6h14v-5h9z" />
+				<path fill={landscape.shade} d="M14 48h4v-6h4v-7h8v7h5v6h4v7H14zM118 49h4v-6h5v-8h8v8h5v6h5v7h-27zM139 58h4v-7h5v-7h7v7h5v14h-21z" />
+				<path fill={landscape.light} d="M22 43h8v4h-8zM127 44h8v4h-8zM148 52h7v4h-7zM48 51h3v2h-3zM106 58h3v2h-3zM113 65h4v2h-4zM6 62h4v2H6zM101 68h3v2h-3z" />
+			</svg>
+		)}
+		<Heading class="card-title" id={`title-${project.slug}`}>{project.name}</Heading>
+	</div>
+	<div class="card-body">
+		{project.categories?.length ? (
+			<ul class="categories" aria-label="Catégories">
+				{project.categories.map((category) => <li><ProjectCategoryBadge {category} /></li>)}
+			</ul>
+		) : null}
+		{project.technologies.length > 0 && (
+			<ul class="technologies" aria-label="Technologies">
+				{project.technologies.map((tech) => <li>{tech}</li>)}
+			</ul>
+		)}
+		<p>{project.description}</p>
+		{status && <span class="status" class:list={{ completed: project.status === 'completed' }}>{status}</span>}
+		{hasProgress && <progress aria-label={`Progression de ${project.name}`} value={progress} max="100" />}
+	</div>
+</Card>
+
+<style>
+	.card {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-width: 0;
+		border-radius: 1rem;
+		overflow: hidden;
+		background: var(--pastel);
+		color: var(--ink);
+		text-decoration: none;
+		box-shadow: 0 5px 14px #39435220;
+		transition: transform .2s ease, box-shadow .2s ease;
+	}
+	.card:focus-visible { outline: 3px solid var(--burgundy); outline-offset: 4px; }
+	.banner { position: relative; overflow: hidden; aspect-ratio: 2.2; background: var(--pastel); }
+	.banner > :is(img, svg) {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform .35s ease;
+	}
+	.card-title {
+		position: absolute;
+		left: 0;
+		bottom: .65rem;
+		max-width: calc(100% - 2rem);
+		margin: 0;
+		padding: .36rem 1.9rem .45rem .8rem;
+		clip-path: polygon(0 0, 100% 0, calc(100% - 1rem) 100%, 0 100%);
+		background: var(--burgundy);
+		color: var(--white);
+		font: 700 clamp(1.25rem, 2.3vw, 1.65rem)/1.1 var(--pixel);
+		overflow-wrap: anywhere;
+	}
+	.card-body { display: grid; gap: .85rem; padding: 1rem; }
+	.detail {
+		height: auto;
+		border: 1px solid #d3e2e8;
+		box-shadow: 0 16px 38px #39435225;
+	}
+	.detail .card-title {
+		bottom: clamp(.55rem, 3vw, 1.5rem);
+		padding: .55rem 2.4rem .65rem 1rem;
+		font-size: clamp(1.75rem, 5vw, 3.25rem);
+	}
+	.detail .card-body { gap: 1rem; padding: clamp(1rem, 4vw, 2rem); }
+	.detail p { max-width: 62ch; font-size: clamp(1rem, 2vw, 1.125rem); }
+	.categories, .technologies { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; margin: 0; list-style: none; }
+	.categories li { min-width: 0; }
+	.technologies li {
+		max-width: 100%;
+		padding: .2rem .5rem;
+		border: 1px solid #aebfc8;
+		border-radius: .3rem;
+		background: #f5fafb;
+		font: 600 .78rem/1.2 system-ui, sans-serif;
+		overflow-wrap: anywhere;
+	}
+	p { margin: 0; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
+	.status { font: 600 1rem var(--pixel); }
+	.completed { color: #28652c; }
+	progress { width: 100%; accent-color: var(--green); }
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		a.card:hover { transform: translateY(-5px) scale(1.015); box-shadow: 0 12px 24px #39435238; }
+		a.card:hover .banner > :is(img, svg) { transform: scale(1.045); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.card, .banner > :is(img, svg) { transition: none; }
+	}
+</style>

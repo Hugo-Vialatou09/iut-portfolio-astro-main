@@ -1,0 +1,62 @@
+[
+    {
+        "slug": "projet-1",
+        "name": "Projet 1",
+        "description": "Courte description du premier projet.",
+        "image": "https://placehold.co/600x400?text=Projet+1",
+        "categories": ["developpement-web"],
+        "technologies": ["HTML", "CSS"]
+    },
+    {
+        "slug": "projet-2",
+        "name": "Projet 2",
+        "description": "Courte description du deuxième projet.",
+        "image": "https://placehold.co/600x400?text=Projet+2",
+        "categories": ["developpement-web"],
+        "technologies": ["JavaScript"]
+    },
+    {
+        "slug": "projet-3",
+        "name": "Projet 3",
+        "description": "Courte description du troisième projet.",
+        "image": "https://placehold.co/600x400?text=Projet+3",
+        "categories": ["developpement-web"],
+        "technologies": ["PHP", "MySQL"]
+    },
+    {
+        "slug": "demo-refonte-atelier",
+        "name": "Refonte Atelier",
+        "description": "Projet de démonstration. Maquette d’un site vitrine pour un atelier de céramique, avec une galerie et une page de réservation.",
+        "categories": [
+            "webdesign"
+        ],
+        "technologies": []
+    },
+    {
+        "slug": "demo-campagne-horizon",
+        "name": "Campagne Horizon",
+        "description": "Projet de démonstration. Stratégie éditoriale et calendrier de publication pour annoncer un festival local.",
+        "categories": [
+            "communication"
+        ],
+        "technologies": []
+    },
+    {
+        "slug": "demo-identite-flore",
+        "name": "Identité Flore",
+        "description": "Projet de démonstration. Identité visuelle pour une pépinière, avec un logotype, une palette et des déclinaisons imprimées.",
+        "categories": [
+            "graphisme"
+        ],
+        "technologies": []
+    },
+    {
+        "slug": "demo-carnet-de-balades",
+        "name": "Carnet de balades",
+        "description": "Projet de démonstration. Concept de carnet web pour enregistrer des balades et retrouver ses itinéraires favoris.",
+        "categories": [
+            "developpement-web"
+        ],
+        "technologies": []
+    }
+]

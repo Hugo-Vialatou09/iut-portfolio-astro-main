@@ -1,0 +1,129 @@
+---
+import Pokeball from '../components/Pokeball.astro';
+
+const fullName = import.meta.env.PUBLIC_PORTFOLIO_NAME?.trim();
+---
+
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="/favicon.ico" />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" />
+		<title>{fullName ? `${fullName} · Portfolio` : 'Accueil · Portfolio'}</title>
+	</head>
+	<body>
+		<main>
+			<Pokeball destination="/projets" />
+			<header class="identity">
+				{fullName ? (
+					<>
+						<h1>{fullName}</h1>
+						<p class="portfolio-label">Portfolio</p>
+					</>
+				) : <h1 class="portfolio-title">Portfolio</h1>}
+			</header>
+			<p class="invitation">
+				<span class="mouse-prompt">Clique sur la pokéball pour voir mes projets</span>
+				<span class="touch-prompt">Touche la pokéball pour voir mes projets</span>
+			</p>
+		</main>
+	</body>
+</html>
+
+<style>
+	html {
+		overflow: hidden;
+		overscroll-behavior: none;
+		touch-action: pinch-zoom;
+		background: #8eb350;
+	}
+
+	body {
+		margin: 0;
+	}
+
+	main {
+		position: relative;
+		color: #fff8dc;
+		font-family: 'Pixelify Sans', ui-monospace, monospace;
+	}
+
+	.identity, .invitation {
+		position: absolute;
+		z-index: 1;
+		inset-inline: 1rem;
+		margin: 0 auto;
+		text-align: center;
+		pointer-events: none;
+	}
+
+	.identity {
+		top: max(env(safe-area-inset-top), 5svh);
+		max-width: 62rem;
+	}
+
+	h1, .portfolio-label {
+		margin: 0;
+		font-weight: 700;
+		line-height: 1;
+		text-transform: uppercase;
+		paint-order: stroke fill;
+		-webkit-text-stroke: 0.075em #183254;
+		text-shadow: 0 .085em #183254, 0 .14em .14em #162e5266;
+	}
+
+	h1 {
+		font-size: clamp(2rem, min(8vw, 11svh), 6.5rem);
+		text-wrap: balance;
+		overflow-wrap: anywhere;
+	}
+
+	.portfolio-title {
+		font-size: clamp(2.5rem, min(15vw, 15svh), 8rem);
+	}
+
+	.portfolio-label {
+		margin-top: .25em;
+		font-size: clamp(1.5rem, min(5.5vw, 6.5svh), 3.75rem);
+		letter-spacing: .14em;
+	}
+
+	.invitation {
+		bottom: max(calc(env(safe-area-inset-bottom) + .5rem), 7svh);
+		max-width: 36rem;
+		font-size: clamp(1rem, 2.85vw, 1.65rem);
+		font-weight: 700;
+		line-height: 1.15;
+		text-wrap: balance;
+		paint-order: stroke fill;
+		-webkit-text-stroke: .13em #19363a;
+		text-shadow: 0 2px 6px #19363a;
+	}
+
+	.touch-prompt { display: none; }
+	@media (pointer: coarse) {
+		.mouse-prompt { display: none; }
+		.touch-prompt { display: inline; }
+	}
+
+	@media (max-height: 31rem) {
+		.identity { top: max(env(safe-area-inset-top), 3svh); }
+		.invitation { bottom: max(calc(env(safe-area-inset-bottom) + .35rem), 4svh); }
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.identity { animation: title-arrival .65s ease-out both; }
+		.invitation { animation: invitation-pulse 2.5s ease-in-out infinite; }
+	}
+
+	@keyframes title-arrival {
+		from { opacity: .8; transform: translateY(-.45rem); }
+		to { opacity: 1; transform: translateY(0); }
+	}
+
+	@keyframes invitation-pulse {
+		50% { transform: scale(1.035); }
+	}
+</style>

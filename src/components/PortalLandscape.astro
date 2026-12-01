@@ -1,0 +1,79 @@
+---
+function noise(value: number) {
+	const sample = Math.sin(value * 127.1 + 311.7) * 43758.5453;
+	return sample - Math.floor(sample);
+}
+
+const grass = Array.from({ length: 580 }, (_, index) => {
+	const depth = noise(index * 3 + 1);
+	return {
+		x: noise(index * 3 + 2) * 1600,
+		y: 390 + depth ** 1.65 * 510,
+		size: 3 + depth * 14,
+		color: ['#427f35', '#619c42', '#a8cf62', '#c4df78'][index % 4],
+	};
+});
+const trees = [
+	[30, 375, 1.65], [155, 379, 1.24], [273, 365, .84], [399, 358, .58],
+	[500, 368, .52], [600, 355, .43], [708, 370, .55], [818, 370, .52],
+	[925, 363, .47], [1035, 372, .7], [1139, 382, .92], [1255, 371, 1.2],
+	[1378, 390, 1.36], [1538, 391, 1.82],
+];
+const tallGrass = Array.from({ length: 115 }, (_, index) => ({
+	x: index * 14 + noise(index + 4000) * 18,
+	y: 433 + Math.sin(index / 10) * 9 + noise(index + 5000) * 22,
+	scale: .45 + noise(index + 6000) * .85,
+}));
+---
+
+<svg class="landscape" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+	<defs>
+		<linearGradient id="portal-sky" x2="0" y2="1">
+			<stop stop-color="#55b5eb" /><stop offset="1" stop-color="#eff8df" />
+		</linearGradient>
+		<linearGradient id="portal-field" x2=".22" y2="1">
+			<stop stop-color="#78a94b" /><stop offset=".44" stop-color="#a1c95d" /><stop offset="1" stop-color="#558936" />
+		</linearGradient>
+		<linearGradient id="portal-leaf" x2=".25" y2="1">
+			<stop stop-color="#a1cf59" /><stop offset=".57" stop-color="#599845" /><stop offset="1" stop-color="#2f653a" />
+		</linearGradient>
+		<g id="portal-tree">
+			<path fill="#705443" d="M-12 0-7-100 11-98 17 0Z" />
+			<path fill="#365f39" d="M-79-72Q-105-108-68-129-71-170-30-175-5-213 33-178 77-176 82-139 109-109 78-77 56-46 12-61-32-37-79-72Z" />
+			<path fill="url(#portal-leaf)" d="M-80-86Q-101-118-66-135-67-174-30-175-4-208 29-179 71-178 77-143 105-115 79-91 63-71 28-81 5-64-25-81-62-66-80-86Z" />
+			<path fill="#c6e47d" opacity=".34" d="M-67-125Q-56-150-33-147-17-176 12-172 35-174 52-155 27-163 5-148-17-152-33-131-51-138-67-125Z" />
+		</g>
+	</defs>
+	<path fill="url(#portal-sky)" d="M0 0h1600v460H0z" />
+	<g fill="#fff" opacity=".77">
+		<path d="M105 150q17-28 55-22 13-38 61-40 44-1 67 33 53-4 68 29Z" />
+		<path d="M593 112q20-24 47-22 23-38 61-35 42 2 58 31 56-3 75 26Z" />
+		<path d="M1034 178q31-36 73-25 16-32 58-31 41-1 56 26 49-6 81 30Z" />
+	</g>
+	<path fill="#8bbbbb" d="M0 297Q120 235 273 285T535 263Q677 218 807 278T1072 260Q1213 212 1358 271T1600 243V422H0Z" />
+	<path fill="#779e64" d="M0 335Q185 276 354 317T653 310Q862 261 1013 320T1355 310Q1488 281 1600 318v118H0Z" />
+	{trees.map(([x, y, scale]) => <use href="#portal-tree" transform={`translate(${x} ${y}) scale(${scale})`} />)}
+	<path fill="#488043" d="M0 383Q80 330 161 368 208 323 287 366 347 340 402 375 467 347 533 372 607 338 677 376 748 345 815 372 892 336 978 372 1061 331 1123 370 1191 335 1280 371 1363 328 1437 370 1510 335 1600 365v85H0Z" />
+	<path fill="#aa865b" d="M0 417Q232 393 465 424T907 415Q1180 389 1600 415v72H0Z" />
+	<path fill="url(#portal-field)" d="M0 433Q232 409 465 439T907 431Q1180 405 1600 430v470H0Z" />
+	<g fill="#4d873b" opacity=".8">
+		{tallGrass.map(({ x, y, scale }) => (
+			<path transform={`translate(${x} ${y}) scale(${scale})`}
+				d="M-9 0Q-11-18-22-29-8-27-4-10-6-27-2-42 6-29 4-13 9-30 20-34 12-21 11-7 19-17 26-18 17-11 13 0Z" />
+		))}
+	</g>
+	<path fill="#c4dc78" opacity=".34" d="M0 545Q263 477 525 519T1063 523Q1401 480 1600 567v39Q1317 548 1026 586T470 575Q220 536 0 606Z" />
+	<path fill="#376f37" opacity=".18" d="M0 749Q260 661 576 718T1043 722Q1380 666 1600 780v120H0Z" />
+	<g fill="#788277">
+		<path d="m108 483 24-32 49-5 24 31-20 21-62 2zM1331 520l28-38 68 3 23 37-19 19-77 3z" />
+		<path fill="#b5b8a5" d="m108 483 24-32 49-5 24 31-54-7zM1331 520l28-38 68 3 23 37-68-14z" />
+	</g>
+	{grass.map(({ x, y, size, color }) => (
+		<path fill={color} opacity=".68" transform={`translate(${x} ${y}) scale(${size / 10})`}
+			d="M0 0-8-12-2-9-3-18 2-9 8-15 5-4 11-7 6 0Z" />
+	))}
+</svg>
+
+<style>
+	.landscape { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+</style>

@@ -1,0 +1,56 @@
+<div class="energy" aria-hidden="true">
+	<svg viewBox="0 0 200 300" preserveAspectRatio="none">
+		<defs>
+			<linearGradient id="portal-core" x1="0" y1="1" x2="0" y2="0">
+				<stop stop-color="#fff" />
+				<stop offset=".28" stop-color="#fff4f4" />
+				<stop offset=".68" stop-color="#ff8686" stop-opacity=".85" />
+				<stop offset="1" stop-color="#ef3035" stop-opacity="0" />
+			</linearGradient>
+		</defs>
+		<path class="halo" fill="#ff3e49" d="M99 299C80 265 134 216 75 151S71 71 3 0H198C152 66 164 112 131 166S128 264 101 299Z" />
+		<path fill="url(#portal-core)" d="M98 300C90 269 116 242 95 208S82 160 58 132Q76 86 31 0H174Q132 78 149 124C123 166 144 177 121 212S109 268 102 300Z" />
+		<path class="filament" d="M100 298Q126 250 104 211T106 151Q136 110 112 73L135 15M101 292Q91 235 109 193T87 114Q105 67 68 16" />
+		<g fill="#ffd5d5">
+			{Array.from({ length: 17 }, (_, i) => <circle class="spark" cx={36 + i * 47 % 129} cy={105 + i * 31 % 170} r={1 + i % 3} style={`--delay: -${i * 73}ms`} />)}
+		</g>
+	</svg>
+	<div class="source"></div>
+</div>
+
+<style>
+	.energy {
+		position: absolute;
+		z-index: 3;
+		left: 50%;
+		bottom: 34.8%;
+		width: 77%;
+		height: min(82%, 27svh);
+		opacity: var(--energy, 0);
+		visibility: hidden;
+		pointer-events: none;
+		transform: translateX(-50%) rotate(9deg) scaleY(var(--reach, .12));
+		transform-origin: bottom center;
+		mix-blend-mode: screen;
+	}
+	:global([data-energized]) .energy { visibility: visible; }
+	svg { display: block; width: 100%; height: 100%; overflow: visible; }
+	.halo { filter: blur(13px); opacity: .8; }
+	.filament { fill: none; stroke: #fff1f1; stroke-width: 1.5; stroke-dasharray: 9 15; }
+	.source {
+		position: absolute;
+		left: 50%;
+		bottom: 0;
+		width: 40%;
+		height: 10%;
+		transform: translate(-50%, 50%);
+		background: radial-gradient(ellipse, #fff 0%, #ff9494 27%, #ff354c88 48%, transparent 72%);
+	}
+	:global([data-energized]) .filament { animation: flow .55s linear infinite; }
+	:global([data-energized]) .spark { animation: sparks .9s var(--delay) linear infinite; }
+	@keyframes flow { to { stroke-dashoffset: -48; } }
+	@keyframes sparks { from { opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-110px); opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) {
+		:global([data-energized]) .filament, :global([data-energized]) .spark { animation: none; }
+	}
+</style>

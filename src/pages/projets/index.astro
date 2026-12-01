@@ -1,0 +1,250 @@
+---
+import ProjectCard from '../../components/ProjectCard.astro';
+import ProjectCategoryBadge from '../../components/ProjectCategoryBadge.astro';
+import { projectCategories } from '../../database/projectCategories';
+import projects from '../../database/projects.json';
+---
+
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="/favicon.ico" />
+		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" />
+		<title>Projets - Mon portfolio</title>
+	</head>
+	<body>
+		<div class="projects-shell">
+			<nav aria-label="Navigation principale">
+				<a href="/">
+					<span class="nav-icon">
+						<svg viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+							<path fill="#394352" d="M10 3h4v2h3v2h3v3h3v4h-3v7H4v-7H1v-4h3V7h3V5h3z" />
+							<path fill="#ef3035" d="M10 5h4v2h3v2h3v3H4V9h3V7h3z" />
+							<path fill="#ffd691" d="M6 13h12v6h-4v-4h-4v4H6z" />
+						</svg>
+					</span>
+					Accueil
+				</a>
+				<a href="/projets" aria-current="page">
+					<span class="nav-icon">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="9" fill="#fff" />
+							<path fill="#ef3035" d="M3 12a9 9 0 0 1 18 0Z" />
+							<path stroke="#394352" stroke-width="2" d="M3 12h18" />
+							<circle cx="12" cy="12" r="9" fill="none" stroke="#394352" stroke-width="2" />
+							<circle cx="12" cy="12" r="3" fill="#e2f2f5" stroke="#394352" stroke-width="2" />
+						</svg>
+					</span>
+					Projets
+				</a>
+			</nav>
+
+			<main class="panel" aria-labelledby="projects-title">
+				<header>
+					<h1 id="projects-title">Mes projets</h1>
+					<p>Sélectionne un projet pour découvrir ses caractéristiques.</p>
+				</header>
+				<div class="project-controls" hidden>
+					<fieldset class="type-filter">
+						<legend>Catégorie</legend>
+						<div class="type-options">
+							<label class="type-option">
+								<input type="radio" name="project-category" value="" checked aria-controls="projects-grid" />
+								<span class="type-choice">Toutes</span>
+							</label>
+							{Object.entries(projectCategories).map(([key, category]) => (
+								<label class="type-option" style={`--choice-color: ${category?.color}`}>
+									<input type="radio" name="project-category" value={key} aria-controls="projects-grid" />
+									<span class="type-choice"><ProjectCategoryBadge category={key} /></span>
+								</label>
+							))}
+						</div>
+					</fieldset>
+					<p class="project-count" role="status"></p>
+				</div>
+				<ul id="projects-grid" class="projects-grid">
+					{projects.map((project, index) => (
+						<li data-categories={project.categories?.join(' ')}>
+							<ProjectCard {project} variant={index % 3} />
+						</li>
+					))}
+				</ul>
+			</main>
+		</div>
+	</body>
+</html>
+
+<script>
+	const controls = document.querySelector<HTMLElement>('.project-controls')!;
+	const count = document.querySelector<HTMLElement>('.project-count')!;
+	const grid = document.querySelector<HTMLUListElement>('#projects-grid')!;
+	const cards = Array.from(grid.querySelectorAll<HTMLElement>(':scope > li'));
+
+	function updateProjects() {
+		const category = controls.querySelector<HTMLInputElement>('input[name="project-category"]:checked')?.value ?? '';
+		let visible = 0;
+		for (const card of cards) {
+			card.hidden = Boolean(category && !card.dataset.categories?.split(' ').includes(category));
+			if (!card.hidden) visible++;
+		}
+		count.textContent = visible === 0 ? 'Aucun projet' : `${visible} projet${visible > 1 ? 's' : ''}`;
+	}
+
+	controls.addEventListener('change', updateProjects);
+	window.addEventListener('pageshow', updateProjects);
+	updateProjects();
+	controls.hidden = false;
+</script>
+
+<style>
+	body {
+		--red: #ef3035;
+		--burgundy: #a01632;
+		--white: #fff;
+		--pastel: #e2f2f5;
+		--ink: #394352;
+		--green: #409b45;
+		--pixel: 'Pixelify Sans', ui-monospace, monospace;
+		margin: 0;
+		min-height: 100dvh;
+		color: var(--ink);
+		font-family: system-ui, sans-serif;
+		background-color: #edf5f8;
+		background-image:
+			linear-gradient(132deg, transparent 10%, #ffffff12 10% 22%, transparent 22%),
+			linear-gradient(132deg, var(--red) 0 43%, var(--burgundy) 43% 46%, transparent 46%);
+	}
+
+	.projects-shell {
+		box-sizing: border-box;
+		max-width: 90rem;
+		margin-inline: auto;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		gap: clamp(1.25rem, 3.5vw, 3.5rem);
+		padding: clamp(2rem, 10vh, 7rem) clamp(1rem, 5vw, 5rem);
+	}
+
+	nav { display: grid; gap: 1.3rem; padding-top: 1rem; }
+	nav a {
+		display: grid;
+		justify-items: center;
+		gap: .35rem;
+		color: var(--white);
+		font: 600 1rem var(--pixel);
+		text-decoration: none;
+		text-shadow: 0 1px 3px #671222;
+	}
+	.nav-icon {
+		box-sizing: border-box;
+		display: grid;
+		place-items: center;
+		width: 4.2rem;
+		aspect-ratio: 1;
+		border: 3px solid transparent;
+		border-radius: 50%;
+		background: var(--white);
+		box-shadow: 0 6px 12px #58152032;
+		transition: transform .18s ease, border-color .18s ease;
+	}
+	.nav-icon svg { width: 58%; }
+	nav [aria-current] .nav-icon { border-color: var(--ink); }
+	nav a:hover .nav-icon { transform: translateY(-3px); }
+	nav a:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; border-radius: .5rem; }
+
+	.panel {
+		padding: clamp(1rem, 3vw, 2.75rem);
+		border-radius: clamp(1.25rem, 3vw, 2.25rem);
+		background: var(--white);
+		box-shadow: 0 20px 55px #3b29372e, 0 4px 12px #3b293714;
+	}
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: .85rem 1.5rem;
+		margin-bottom: clamp(1.25rem, 3vw, 2.5rem);
+	}
+	h1 {
+		margin: 0;
+		padding: .55rem 2.9rem .65rem 1rem;
+		color: var(--white);
+		background: var(--burgundy);
+		clip-path: polygon(0 0, 100% 0, calc(100% - 1.8rem) 100%, 0 100%);
+		font: 700 clamp(1.85rem, 4vw, 3.1rem)/1 var(--pixel);
+	}
+	header p { margin: 0; max-width: 26rem; font-size: .95rem; line-height: 1.5; }
+	.project-controls:not([hidden]) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: .8rem 1rem;
+		padding: .8rem 1rem;
+		margin-bottom: 1.25rem;
+		border: 1px solid #d5e6ee;
+		border-radius: .9rem;
+		background: #f1f8fb;
+	}
+	.type-filter {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.type-filter legend { font: 600 1rem var(--pixel); }
+	.type-filter legend { margin-bottom: .35rem; padding: 0; }
+	.type-options { display: flex; flex-wrap: wrap; gap: .45rem; }
+	.type-option { position: relative; cursor: pointer; max-width: 100%; }
+	.type-option input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		clip-path: inset(50%);
+	}
+	.type-choice {
+		display: flex;
+		align-items: center;
+		box-sizing: border-box;
+		min-height: 2.65rem;
+		padding: .23rem;
+		border: 2px solid #c7d7de;
+		border-radius: .52rem;
+		background: var(--white);
+		font: 600 .95rem var(--pixel);
+		transition: background-color .18s ease, border-color .18s ease;
+	}
+	.type-option:first-child .type-choice { padding-inline: .62rem; }
+	.type-option:hover .type-choice { border-color: var(--ink); }
+	.type-option input:checked + .type-choice {
+		border-color: var(--ink);
+		background: var(--choice-color, #d6e8f0);
+	}
+	.type-option input:focus-visible + .type-choice { outline: 2px solid var(--burgundy); outline-offset: 3px; }
+	.project-count { flex-basis: 100%; margin: 0; font-size: .875rem; }
+	.projects-grid {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: clamp(1rem, 2.5vw, 1.8rem);
+	}
+	@media (min-width: 68rem) {
+		.projects-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	}
+	@media (max-width: 38rem) {
+		.projects-shell { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+		nav { display: flex; gap: 1rem; padding: 0; }
+		.nav-icon { width: 3.2rem; }
+		.projects-grid { grid-template-columns: minmax(0, 1fr); }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.nav-icon, .type-choice { transition: none; }
+		nav a:hover .nav-icon { transform: none; }
+	}
+</style>

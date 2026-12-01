@@ -1,0 +1,75 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import projects from '../../database/projects.json';
+
+// Le template étant dans pages/projets/[slug].astro , il faut communiquer à astro toutes les pages qui peuvent exister.
+// On génère une page par projet, à partir de son "slug" (ex : /projets/projet-1).
+export function getStaticPaths() {
+	return projects.map((project, index) => ({
+		params: { slug: project.slug },
+		// project sera transmis dans les props de la page
+		props: { project, variant: index % 3 },
+	}));
+}
+
+// ici on récupère les props transmises (en l'occurence, project)
+const { project, variant } = Astro.props;
+---
+
+<Layout title={project.name}>
+	{project.slug === 'demo-refonte-atelier' ? (
+		<div class="project-detail">
+			<a class="back-link" href="/projets">Retour aux projets</a>
+			<ProjectCard {project} {variant} detail />
+		</div>
+	) : (
+		<>
+			<a href="/projets"> &lt; Retour aux projets</a>
+
+			<h1>{project.name}</h1>
+
+			{project.image && <img src={project.image} alt="" />}
+
+			<p>{project.description}</p>
+
+			{project.technologies.length > 0 && (
+				<ul>
+					{project.technologies.map((techno) => (
+						<li class="text-sm">{techno}</li>
+					))}
+				</ul>
+			)}
+		</>
+	)}
+	{project.slug === 'demo-refonte-atelier' && (
+		<link slot="head" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" />
+	)}
+</Layout>
+
+<style>
+	.project-detail {
+		--burgundy: #a01632;
+		--white: #fff;
+		--pastel: #e2f2f5;
+		--ink: #394352;
+		--pixel: 'Pixelify Sans', ui-monospace, monospace;
+		margin: clamp(1rem, 4vw, 3rem) auto;
+		max-width: 46rem;
+	}
+
+	.back-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		margin-bottom: 1rem;
+		padding-inline: .85rem;
+		border: 1px solid #aebfc8;
+		border-radius: .5rem;
+		background: var(--pastel);
+		color: var(--ink);
+		font: 600 1rem var(--pixel);
+	}
+
+	.back-link:focus-visible { outline: 2px solid var(--burgundy); outline-offset: 3px; }
+</style>

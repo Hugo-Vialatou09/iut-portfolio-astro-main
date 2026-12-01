@@ -1,0 +1,359 @@
+---
+import PortalLandscape from './PortalLandscape.astro';
+import PortalEnergy from './PortalEnergy.astro';
+
+interface Props {
+	destination: string;
+}
+
+const { destination } = Astro.props;
+---
+
+<div class="scene" data-pokeball data-destination={destination}>
+	<PortalLandscape />
+	<div class="ground-light" aria-hidden="true"></div>
+	<div class="sphere">
+		<div class="fallback" aria-hidden="true"></div>
+		<canvas width="256" height="368" aria-hidden="true"></canvas>
+		<PortalEnergy />
+		<a class="trigger" href={destination} aria-label="Ouvrir la Pokéball et accéder aux projets"></a>
+	</div>
+</div>
+
+<script>
+	for (const scene of document.querySelectorAll<HTMLElement>('[data-pokeball]')) {
+		const canvas = scene.querySelector('canvas')!;
+		const sphere = scene.querySelector('.sphere')!;
+		const trigger = scene.querySelector<HTMLAnchorElement>('.trigger')!;
+		const context = canvas.getContext('2d');
+		if (!context) continue;
+
+		let frame = context.createImageData(canvas.width, canvas.height);
+		const red = [237, 26, 49];
+		const white = [230, 239, 251];
+		const dark = [20, 24, 35];
+		const rim = [138, 155, 176];
+		const chrome = [203, 219, 236];
+
+		// Intersect the view ray with each shell and its circular interior.
+		function render(yaw: number, pitch: number, opening: number, energy: number, charge: number) {
+			const { width, height } = canvas;
+			const radius = width * 0.415;
+			frame.data.fill(0);
+			const sinPitch = Math.sin(pitch);
+			const cosPitch = Math.cos(pitch);
+			const sinYaw = Math.sin(yaw);
+			const cosYaw = Math.cos(yaw);
+			const lidPitch = pitch - opening;
+			const shells = [
+				{ lid: false, y: 0, z: 0, sin: sinPitch, cos: cosPitch },
+				{
+					lid: true,
+					y: Math.sin(opening - pitch) + sinPitch,
+					z: Math.cos(opening - pitch) - cosPitch,
+					sin: Math.sin(lidPitch),
+					cos: Math.cos(lidPitch),
+				},
+			];
+
+			for (let row = 0; row < height; row++) {
+				const y = (height - width / 2 - row - 0.5) / radius;
+				for (let column = 0; column < width; column++) {
+					const x = (column + 0.5 - width / 2) / radius;
+					const upright = 0.16 * x + 0.987 * y;
+					const across = 0.987 * x - 0.16 * y;
+					let nearest = -Infinity;
+					const index = (row * width + column) * 4;
+
+					for (const shell of shells) {
+						const localY = upright - shell.y;
+						const distanceSquared = across * across + localY * localY;
+						if (distanceSquared >= 1) continue;
+
+						let localZ = Math.sqrt(1 - distanceSquared);
+						const latitude = localY * shell.cos + localZ * shell.sin;
+						const interior = shell.lid ? latitude < 0 : latitude > 0;
+						let color = shell.lid ? red : white;
+						let light = 0.65;
+						let shine = 0;
+						let redLight = 0;
+
+						if (interior) {
+							if (opening === 0 || Math.abs(shell.sin) < 0.001) continue;
+							localZ = -localY * shell.cos / shell.sin;
+							const diskRadius = distanceSquared + localZ * localZ;
+							if (diskRadius > 1) continue;
+							color = diskRadius > 0.94 ? chrome : diskRadius > 0.84 ? rim : dark;
+							light = 0.42 + 0.5 * diskRadius + 0.12 * across;
+							redLight = energy * (1 - 0.55 * diskRadius);
+						} else {
+							const front = (localZ * cosPitch - localY * sinPitch) * cosYaw + across * sinYaw;
+							const button = front > 0.959 && (!shell.lid || opening === 0) && (opening === 0 || latitude > -0.19);
+							const seam = Math.abs(latitude);
+							const normalX = 0.987 * across + 0.16 * localY;
+							const normalY = 0.987 * localY - 0.16 * across;
+							const diffuse = Math.max(0, -0.44 * normalX + 0.63 * normalY + 0.64 * localZ);
+							const reflection = Math.max(0, -0.32 * normalX + 0.46 * normalY + 0.83 * localZ);
+							const bounce = Math.max(0, 0.65 * normalX - 0.65 * normalY + 0.39 * localZ);
+							light = 0.30 + 0.72 * diffuse + 0.22 * bounce;
+							shine = 28 * reflection ** 8 + 138 * reflection ** 52;
+
+							if (seam < 0.068 || button) {
+								color = dark;
+								shine *= seam > 0.051 ? 0.25 : 0.10;
+							} else if (seam < 0.086) {
+								light *= 0.88;
+							}
+							if (button && front > 0.969) {
+								color = front > 0.985 ? white : front > 0.978 ? rim : chrome;
+								const bevel = Math.min(1, Math.max(-1, (latitude - sinPitch * 0.05) * 5));
+								light = 0.78 + 0.20 * bevel + 0.12 * diffuse;
+								shine = 30 * reflection ** 12;
+							}
+							redLight = energy * Math.max(0, 1 - seam * 4) * .44;
+							if (button && front > 0.983) redLight = Math.max(redLight, charge);
+						}
+
+						const depth = localZ + shell.z;
+						if (depth <= nearest) continue;
+						nearest = depth;
+						frame.data[index] = color[0] * light + shine + 244 * redLight;
+						frame.data[index + 1] = color[1] * light + shine + 68 * redLight;
+						frame.data[index + 2] = color[2] * light + shine + 79 * redLight;
+						frame.data[index + 3] = 255 * Math.min(1, (1 - Math.sqrt(distanceSquared)) * radius);
+					}
+				}
+			}
+
+			context?.putImageData(frame, 0, 0);
+		}
+
+		const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+		let progress = 0;
+		let pendingFrame = 0;
+		let detailTimer = 0;
+		const yaw = 0.13;
+		const pitch = 0.16;
+		let lastOpening = -1;
+		let lastEnergy = 0;
+		let lastCharge = 0;
+		let charge = 0;
+		let energy = 0;
+		let entering = false;
+		let cinematicFrame = 0;
+		let zoom: Animation | undefined;
+		let flash: Animation | undefined;
+		let overlay: HTMLDivElement | undefined;
+
+		function beginOpening() {
+			const destination = scene.dataset.destination;
+			if (entering || !destination) return;
+			entering = true;
+
+			window.addEventListener('pagehide', () => {
+				cancelAnimationFrame(cinematicFrame);
+				zoom?.cancel();
+				flash?.cancel();
+				overlay?.remove();
+				document.body.style.removeProperty('transform-origin');
+				entering = false;
+				progress = 0;
+				charge = 0;
+				energy = 0;
+				delete scene.dataset.energized;
+				scene.style.removeProperty('--energy');
+				scene.style.removeProperty('--reach');
+				scheduleUpdate();
+			}, { once: true });
+
+			if (reducedMotion.matches || typeof document.body.animate !== 'function') {
+				window.location.assign(destination);
+				return;
+			}
+
+			const start = performance.now();
+			const ease = (value: number) => {
+				const t = Math.max(0, Math.min(1, value));
+				return t * t * (3 - 2 * t);
+			};
+
+			function animateOpening(now: number) {
+				const elapsed = now - start;
+				charge = ease(elapsed / 310) * (1 - ease((elapsed - 600) / 320));
+				progress = ease((elapsed - 275) / 540);
+				const rise = ease((elapsed - 460) / 640);
+				energy = rise * (1 - ease((elapsed - 1330) / 560)) * (.93 + .07 * Math.sin(elapsed / 53));
+				scene.toggleAttribute('data-energized', energy > 0);
+				scene.style.setProperty('--energy', String(energy));
+				const openingReach = .08 + .92 * ease((elapsed - 520) / 560);
+				scene.style.setProperty('--reach', String(openingReach));
+				update(elapsed < 1890);
+				if (elapsed < 1890) {
+					cinematicFrame = requestAnimationFrame(animateOpening);
+				} else {
+					transitionToProjects(destination!);
+				}
+			}
+
+			cinematicFrame = requestAnimationFrame(animateOpening);
+		}
+
+		function transitionToProjects(destination: string) {
+			const bounds = canvas.getBoundingClientRect();
+			const originX = bounds.left + bounds.width / 2;
+			const originY = bounds.top + bounds.height * 0.62;
+			const page = document.body;
+			zoom = page.animate([
+				{ transform: 'scale(1)', filter: 'blur(0px)' },
+				{ transform: 'scale(1)', filter: 'blur(0px)', offset: 0.2 },
+				{ transform: 'scale(1.7)', filter: 'blur(1px)', offset: 0.55 },
+				{ transform: 'scale(12)', filter: 'blur(9px)' },
+			], { duration: 920, easing: 'cubic-bezier(.55, 0, 1, .72)', fill: 'forwards' });
+			page.style.transformOrigin = `${originX}px ${originY}px`;
+
+			overlay = document.createElement('div');
+			overlay.className = 'pokeball-flash';
+			overlay.setAttribute('aria-hidden', 'true');
+			document.documentElement.append(overlay);
+			flash = overlay.animate([
+				{ opacity: 0 },
+				{ opacity: 0, offset: 0.43 },
+				{ opacity: 1 },
+			], { duration: 920, fill: 'forwards' });
+			zoom.onfinish = () => window.location.assign(destination);
+		}
+
+		function update(interactive = false) {
+			const opening = reducedMotion.matches ? (progress >= 0.5 ? 1.15 : 0) : progress * 1.15;
+			// Tilt the base towards the viewer as the lid swings open.
+			const viewPitch = pitch + (0.32 - pitch) * (opening / 1.15);
+			const displayWidth = sphere.clientWidth * window.devicePixelRatio;
+			const width = Math.max(1, Math.min(Math.ceil(displayWidth), interactive ? 320 : 768));
+			const resized = width !== canvas.width;
+			if (resized) {
+				canvas.width = width;
+				canvas.height = Math.ceil(width * 368 / 256);
+				frame = context!.createImageData(canvas.width, canvas.height);
+			}
+			if (resized || opening !== lastOpening || energy !== lastEnergy || charge !== lastCharge) {
+				render(yaw, viewPitch, opening, energy, charge);
+				scene.dataset.rendered = '';
+				lastOpening = opening;
+				lastEnergy = energy;
+				lastCharge = charge;
+			}
+		}
+
+		function scheduleUpdate() {
+			window.clearTimeout(detailTimer);
+			detailTimer = window.setTimeout(() => {
+				if (!entering) update();
+			}, 120);
+			if (!pendingFrame) {
+				pendingFrame = requestAnimationFrame(() => {
+					pendingFrame = 0;
+					if (!entering) update(true);
+				});
+			}
+		}
+
+		update();
+
+		trigger.addEventListener('click', (event) => {
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			event.preventDefault();
+			beginOpening();
+		});
+
+		window.addEventListener('resize', scheduleUpdate);
+		reducedMotion.addEventListener('change', scheduleUpdate);
+	}
+</script>
+
+<style>
+	:global(.pokeball-flash) {
+		position: fixed;
+		inset: 0;
+		z-index: 9999;
+		pointer-events: none;
+		background: radial-gradient(ellipse at center, #fff, #ffe1e3);
+	}
+
+	.scene {
+		--sphere-width: min(65vw, 40svh, 20rem);
+		--ball-drop: 13svh;
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 100dvh;
+		overflow: hidden;
+		background: #8eb350;
+		isolation: isolate;
+	}
+
+	.scene::before {
+		position: absolute;
+		z-index: 1;
+		top: calc(50% + var(--ball-drop) + var(--sphere-width) * 0.38);
+		width: calc(var(--sphere-width) * 0.7);
+		height: 1.4rem;
+		border-radius: 50%;
+		background: radial-gradient(ellipse, #202f16aa 5%, #25381766 37%, transparent 73%);
+		content: '';
+	}
+
+	.sphere {
+		position: relative;
+		z-index: 3;
+		width: var(--sphere-width);
+		aspect-ratio: 256 / 368;
+		transform: translateY(calc(var(--ball-drop) - 15.2%));
+	}
+
+	.ground-light {
+		position: absolute;
+		z-index: 2;
+		inset: 0;
+		pointer-events: none;
+		opacity: var(--energy, 0);
+		background: radial-gradient(ellipse 42% 28% at 50% 69%, #ff727baa, transparent 75%);
+		mix-blend-mode: screen;
+	}
+
+	.trigger {
+		position: absolute;
+		z-index: 4;
+		left: 8%;
+		width: 84%;
+		top: 36%;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		cursor: pointer;
+	}
+
+	.trigger:focus-visible { outline: 3px solid #fff; outline-offset: 5px; box-shadow: 0 0 0 8px #18352e; }
+
+	canvas, .fallback {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.fallback {
+		top: auto;
+		height: auto;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background:
+			radial-gradient(circle at 54% 57%, #fff 0 7%, #9fadc1 7.5% 9%, #1b1f2d 9.5% 13%, transparent 13.5%),
+			radial-gradient(circle at 34% 22%, #fff7, transparent 26%),
+			radial-gradient(ellipse at 35% 20%, transparent 30%, #12182790 100%),
+			linear-gradient(170deg, #f22036 53%, #1b1f2d 53%, #1b1f2d 59%, #edf5ff 59%);
+	}
+
+	[data-rendered] .fallback {
+		display: none;
+	}
+
+</style>
