@@ -22,20 +22,6 @@ jobs:
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Installer Node
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          package-manager-cache: false
-
-      - name: Installer les dépendances
-        run: npm ci
-
-      - name: Construire le site
-        run: npm run build
 
       # Vérifie que les accès FTP sont renseignés, sans jamais afficher leurs valeurs.
       # Rien de configuré : le site est construit mais pas envoyé.
@@ -73,21 +59,35 @@ jobs:
             exit 1
           fi
 
+          # Le dossier distant doit contenir un nom de dossier : « / », « . » ou « ~ »
+          # désignent la racine du compte FTP, que le déploiement viderait.
           dir="$(printf '%s' "$FTP_REMOTE_DIR" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
-          # lftp ajoute le nom du dossier source si la destination finit par « / ».
-          dir="$(printf '%s' "$dir" | sed 's:/*$::')"
-          path_pattern='^/?[[:alnum:]_. -]+(/[[:alnum:]_. -]+)*$'
-          if [[ ! "$dir" =~ $path_pattern || "/$dir/" == *"/./"* || "/$dir/" == *"/../"* ]]; then
-            echo "::error title=FTP_REMOTE_DIR invalide::Indiquez le chemin du dossier web FTP, par exemple www/ ou /public_html."
+          if [ -z "${dir//[\/.~]/}" ]; then
+            echo "::error title=FTP_REMOTE_DIR invalide::FTP_REMOTE_DIR (« $dir ») désigne la racine du FTP : le déploiement y effacerait tout. Indiquez le dossier du site, par exemple www/."
             exit 1
           fi
           echo "remote_dir=$dir" >> "$GITHUB_OUTPUT"
           echo "deploy=true" >> "$GITHUB_OUTPUT"
 
+      # Même version de Node que sur votre ordinateur (fichier .node-version).
+      - name: Installer Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Installer les dépendances
+        run: npm install
+
+      - name: Construire le site
+        run: npm run build
+
       - name: Installer lftp
         if: steps.config.outputs.deploy == 'true'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
+      # Le dossier FTP devient une copie exacte de dist/ :
+      # tout ce qui n'est pas dans dist/ y est supprimé.
       - name: Envoyer sur le FTP
         id: ftp
         if: steps.config.outputs.deploy == 'true'
@@ -97,13 +97,11 @@ jobs:
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_REMOTE_DIR: ${{ steps.config.outputs.remote_dir }}
         run: |
-          test -s dist/index.html
-          # Le serveur et le nom du compte sont transmis comme arguments distincts.
-          lftp --norc -e "
+          lftp -c "
             set cmd:fail-exit yes
             set net:max-retries 2
             set net:timeout 20
             set net:reconnect-interval-base 5
-            mirror --reverse --verbose -- dist/ \"$FTP_REMOTE_DIR\"
-            exit
-          " --env-password --user="$FTP_USERNAME" -- "$FTP_SERVER"
+            open --env-password -u \"$FTP_USERNAME\" \"$FTP_SERVER\"
+            mirror --reverse --delete --verbose dist/ \"$FTP_REMOTE_DIR\"
+          "
